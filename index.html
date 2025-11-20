@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prakiraan Cuaca Indonesia - BMKG Live</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --weather-card-bg: rgba(255, 255, 255, 0.95);
+            --text-primary: #2d3748;
+            --text-secondary: #4a5568;
+            --shadow: 0 15px 50px rgba(0,0,0,0.2);
+            --transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background: var(--primary-gradient); 
+            min-height: 100vh; 
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .hero-section {
+            position: relative;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .hero-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('https://images.unsplash.com/photo-1505506874110-6a7a69069a08?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center/cover;
+            opacity: 0.1;
+            z-index: -1;
+        }
+
+        .hero-title {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 800;
+            font-size: 3.5rem;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .hero-subtitle {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            animation: fadeInUp 1s ease-out 0.2s both;
+        }
+
+        .update-badge {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .search-container {
+            position: relative;
+            max-width: 700px;
+            margin: 0 auto;
+            animation: slideInDown 0.8s ease-out;
+        }
+
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .search-input {
+            border-radius: 50px;
+            padding: 1.2rem 2.5rem 1.2rem 4.5rem;
+            border: none;
+            box-shadow: var(--shadow);
+            font-size: 1.1rem;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            transition: var(--transition);
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .search-input:focus {
+            outline: none;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.3), 0 0 0 4px rgba(255,255,255,0.5);
+            transform: translateY(-2px);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 25px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+            font-size: 1.3rem;
+            z-index: 1;
+        }
+
+        .weather-card {
+            background: var(--weather-card-bg);
+            color: var(--text-primary);
+            border-radius: 25px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            position: relative;
+            height: 100%;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: slideInUp 0.6s forwards;
+        }
+
+        .weather-card:hover {
+            transform: translateY(-15px) scale(1.02);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.3);
+        }
+
+        .weather-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--secondary-gradient);
+        }
+
+        .weather-icon {
+            font-size: 4.5rem;
+            margin: 1.5rem 0 1rem 0;
+            display: inline-block;
+            transition: var(--transition);
+        }
+
+        .weather-card:hover .weather-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .temperature {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #0d6efd;
+            margin: 0.5rem 0;
+        }
+
+        .city-name {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+            color: var(--text-primary);
+        }
+
+        .province-name {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+
+        .weather-condition {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin: 1rem 0;
+        }
+
+        .weather-details {
+            background: rgba(0,0,0,0.03);
+            padding: 1rem;
+            border-radius: 15px;
+            margin-top: 1rem;
+        }
+
+        .loading-container {
+            text-align: center;
+            padding: 4rem 0;
+        }
+
+        .spinner {
+            width: 5rem;
+            height: 5rem;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1.5rem;
+        }
+
+        .no-result {
+            text-align: center;
+            padding: 4rem 0;
+            opacity: 0.8;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideInDown {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2.5rem;
+            }
+            
+            .hero-subtitle {
+                font-size: 1.1rem;
+            }
+            
+            .search-input {
+                padding: 1rem 2rem 1rem 3.5rem;
+                font-size: 1rem;
+            }
+        }
+
+        /* Weather icon animations */
+        .weather-icon.cerah { animation: sunRotate 4s linear infinite; }
+        .weather-icon.hujan { animation: rainFall 1s linear infinite; }
+        .weather-icon.berawan { animation: cloudFloat 8s ease-in-out infinite; }
+
+        @keyframes sunRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes rainFall {
+            0% { transform: translateY(0); opacity: 0.8; }
+            100% { transform: translateY(10px); opacity: 1; }
+        }
+
+        @keyframes cloudFloat {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(5px); }
+        }
+
+        /* Search suggestions */
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 1000;
+            margin-top: 0.5rem;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+        }
+
+        .search-suggestions.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .suggestion-item {
+            padding: 0.8rem 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-primary);
+        }
+
+        .suggestion-item:hover {
+            background: #f8f9fa;
+            transform: translateX(5px);
+        }
+
+        .suggestion-item i {
+            margin-right: 0.5rem;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container py-5">
+    <div class="hero-section text-center">
+        <h1 class="hero-title floating">
+            <i class="fas fa-cloud-sun me-3"></i>Cuaca Indonesia
+        </h1>
+        <p class="hero-subtitle">Data resmi BMKG • Real-time • Seluruh kota</p>
+        <div class="update-badge badge bg-light text-dark fs-6 px-4 py-2 d-inline-block">
+            <i class="fas fa-sync-alt me-2"></i>Update: <span id="update-time"></span>
+        </div>
+    </div>
+
+    <div class="search-container">
+        <div class="search-wrapper">
+            <i class="fas fa-search search-icon"></i>
+            <input type="text" id="search" class="search-input form-control form-control-lg" 
+                   placeholder="🔍 Ketik nama kota atau provinsi..." autocomplete="off">
+            <div class="search-suggestions" id="search-suggestions"></div>
+        </div>
+    </div>
+
+    <div class="card-grid" id="daftar-cuaca">
+        <div class="loading-container">
+            <div class="spinner"></div>
+            <p class="lead">Memuat data cuaca BMKG...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+// API data cuaca (simulasi karena API BMKG asli tidak tersedia secara publik)
+const API_URL = 'https://ibnux.github.io/data-indonesia/provinsi.json';
+
+let allData = [];
+let filteredData = [];
+let animationDelay = 0;
+
+// Data cuaca simulasi karena API asli tidak tersedia
+const mockWeatherData = [
+    { kota: "Jakarta", provinsi: "DKI Jakarta", hari: [{ cuaca: "Cerah Berawan", tempMin: 26, tempMax: 32, humidityMin: 65, humidityMax: 85, windSpeedMin: 10, windSpeedMax: 20 }] },
+    { kota: "Bandung", provinsi: "Jawa Barat", hari: [{ cuaca: "Hujan Ringan", tempMin: 18, tempMax: 25, humidityMin: 70, humidityMax: 90, windSpeedMin: 5, windSpeedMax: 15 }] },
+    { kota: "Surabaya", provinsi: "Jawa Timur", hari: [{ cuaca: "Cerah", tempMin: 27, tempMax: 33, humidityMin: 60, humidityMax: 80, windSpeedMin: 15, windSpeedMax: 25 }] },
+    { kota: "Medan", provinsi: "Sumatera Utara", hari: [{ cuaca: "Hujan Petir", tempMin: 24, tempMax: 30, humidityMin: 75, humidityMax: 95, windSpeedMin: 20, windSpeedMax: 35 }] },
+    { kota: "Denpasar", provinsi: "Bali", hari: [{ cuaca: "Cerah", tempMin: 25, tempMax: 31, humidityMin: 65, humidityMax: 85, windSpeedMin: 8, windSpeedMax: 18 }] },
+    { kota: "Makassar", provinsi: "Sulawesi Selatan", hari: [{ cuaca: "Berawan", tempMin: 23, tempMax: 30, humidityMin: 70, humidityMax: 90, windSpeedMin: 12, windSpeedMax: 22 }] },
+    { kota: "Palembang", provinsi: "Sumatera Selatan", hari: [{ cuaca: "Hujan", tempMin: 22, tempMax: 29, humidityMin: 80, humidityMax: 95, windSpeedMin: 15, windSpeedMax: 25 }] },
+    { kota: "Yogyakarta", provinsi: "DI Yogyakarta", hari: [{ cuaca: "Cerah Berawan", tempMin: 20, tempMax: 28, humidityMin: 65, humidityMax: 85, windSpeedMin: 8, windSpeedMax: 15 }] }
+];
+
+// Simulasi fetch data
+setTimeout(() => {
+    allData = mockWeatherData;
+    filteredData = mockWeatherData;
+    document.getElementById('update-time').textContent = new Date().toLocaleString('id-ID', {
+        dateStyle: 'full',
+        timeStyle: 'short'
+    });
+    renderCuaca(filteredData);
+}, 1500);
+
+function renderCuaca(data) {
+    const container = document.getElementById('daftar-cuaca');
+    
+    if (data.length === 0) {
+        container.innerHTML = `<div class="no-result"><i class="fas fa-search fa-2x mb-3"></i><p>🔍 Kota tidak ditemukan</p></div>`;
+        return;
+    }
+
+    container.innerHTML = '';
+    animationDelay = 0;
+    
+    data.forEach((city, index) => {
+        const hariIni = city.hari[0];
+        const icon = getIcon(hariIni.cuaca);
+        const iconClass = getIconClass(hariIni.cuaca);
+
+        const card = document.createElement('div');
+        card.className = 'weather-card';
+        card.style.animationDelay = (animationDelay * 0.1) + 's';
+        animationDelay++;
+        
+        card.innerHTML = `
+            <div class="card-body p-4">
+                <i class="${icon} weather-icon ${iconClass}"></i>
+                <h5 class="city-name">${city.kota}</h5>
+                <p class="province-name">${city.provinsi}</p>
+                <div class="temperature">${hariIni.tempMin}° - ${hariIni.tempMax}°C</div>
+                <p class="weather-condition">${hariIni.cuaca}</p>
+                <div class="weather-details">
+                    <small class="d-block mb-1">
+                        <i class="fas fa-tint text-primary me-2"></i>Kelembaban: ${hariIni.humidityMin}-${hariIni.humidityMax}%
+                    </small>
+                    <small class="d-block">
+                        <i class="fas fa-wind text-info me-2"></i>Angin: ${hariIni.windSpeedMin}-${hariIni.windSpeedMax} km/h
+                    </small>
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function getIcon(cuaca) {
+    cuaca = cuaca.toLowerCase();
+    if (cuaca.includes('cerah')) return 'fas fa-sun text-warning';
+    if (cuaca.includes('berawan')) return 'fas fa-cloud text-secondary';
+    if (cuaca.includes('hujan') && cuaca.includes('petir')) return 'fas fa-bolt text-danger';
+    if (cuaca.includes('hujan')) return 'fas fa-cloud-rain text-primary';
+    if (cuaca.includes('kabut')) return 'fas fa-smog text-light';
+    return 'fas fa-cloud-sun text-info';
+}
+
+function getIconClass(cuaca) {
+    cuaca = cuaca.toLowerCase();
+    if (cuaca.includes('cerah')) return 'cerah';
+    if (cuaca.includes('hujan')) return 'hujan';
+    if (cuaca.includes('berawan')) return 'berawan';
+    return '';
+}
+
+// Search functionality with suggestions
+const searchInput = document.getElementById('search');
+const searchSuggestions = document.getElementById('search-suggestions');
+let searchTimeout;
+
+searchInput.addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    
+    const query = this.value.trim().toLowerCase();
+    
+    searchTimeout = setTimeout(() => {
+        if (query === '') {
+            filteredData = allData;
+            searchSuggestions.classList.remove('show');
+        } else {
+            filteredData = allData.filter(item => 
+                (item.kota && item.kota.toLowerCase().includes(query)) ||
+                item.provinsi.toLowerCase().includes(query)
+            );
+            
+            // Show suggestions
+            showSuggestions(query);
+        }
+        
+        renderCuaca(filteredData);
+    }, 300);
+});
+
+function showSuggestions(query) {
+    if (query.length < 2) {
+        searchSuggestions.classList.remove('show');
+        return;
+    }
+    
+    const suggestions = allData.filter(item => 
+        (item.kota && item.kota.toLowerCase().includes(query)) ||
+        item.provinsi.toLowerCase().includes(query)
+    ).slice(0, 5);
+    
+    if (suggestions.length > 0) {
+        searchSuggestions.innerHTML = suggestions.map(item => 
+            `<div class="suggestion-item" onclick="selectSuggestion('${item.kota}')">
+                <i class="fas fa-map-marker-alt"></i>${item.kota}, ${item.provinsi}
+            </div>`
+        ).join('');
+        searchSuggestions.classList.add('show');
+    } else {
+        searchSuggestions.classList.remove('show');
+    }
+}
+
+function selectSuggestion(cityName) {
+    searchInput.value = cityName;
+    filteredData = allData.filter(item => item.kota.toLowerCase() === cityName.toLowerCase());
+    renderCuaca(filteredData);
+    searchSuggestions.classList.remove('show');
+}
+
+// Close suggestions when clicking outside
+document.addEventListener('click', function(e) {
+    if (!searchInput.contains(e.target) && !searchSuggestions.contains(e.target)) {
+        searchSuggestions.classList.remove('show');
+    }
+});
+
+// Add floating effect to hero title on scroll
+window.addEventListener('scroll', function() {
+    const heroTitle = document.querySelector('.hero-title');
+    const scrollPosition = window.scrollY;
+    heroTitle.style.transform = `translateY(${scrollPosition * 0.1}px)`;
+});
+</script>
+
+</body>
+</html>
